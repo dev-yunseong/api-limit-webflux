@@ -1,13 +1,11 @@
 package dev.yunseong.apilimitwebflux.storage
 
 import org.springframework.scheduling.annotation.Scheduled
-import org.springframework.stereotype.Component
 import reactor.core.publisher.Mono
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
-@Component
 class InMemoryRateLimitStorage internal constructor(
     private val nowMillis: () -> Long
 ) : RateLimitStorage<Any> {

@@ -27,7 +27,7 @@ class ApiLimitAutoConfiguration(
     }
 
     @Bean
-    @ConditionalOnMissingBean
+    @ConditionalOnMissingBean(RateLimitStorage::class)
     fun rateLimitStorage(): InMemoryRateLimitStorage {
         log.debug("Creating InMemoryRateLimitStorage bean")
         return InMemoryRateLimitStorage()
