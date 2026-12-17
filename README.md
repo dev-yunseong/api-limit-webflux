@@ -22,17 +22,9 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 
 ## 🔑 집계 기준
 
-| 구현체 | 집계 키 | 제공 방식 |
-| --- | --- | --- |
-| `IPFactor` | 클라이언트 IP 주소 | MVC와 WebFlux 기본 제공 |
-| `CookieFactor` | `api_limit` 쿠키 값 | [MVC 기본 제공](https://github.com/dev-yunseong/api-limit-mvc/blob/ef4a1cd4d09d3ce7871f90d6ef786581d1af60c8/src/main/java/dev/yunseong/apilimitmvc/domain/CookieFactor.java) · [매추리에서 WebFlux용으로 구현](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/CookieFactor.kt#L9-L32) |
-| `FingerPrintFactor` | `fingerPrintId` 헤더 값 | [매추리에서 구현](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/FingerPrintFactor.kt#L6-L13) |
-| `SingleFactor` | 모든 요청에 같은 값 | [개인 웹사이트에서 구현](https://github.com/dev-yunseong/personal-website/blob/cbb79021befc7d0a60416a21e0b52940e2d702db/src/main/java/dev/yunseong/website/ai/config/SingleFactor.java#L8-L14) |
+기본 구현체인 [`IPFactor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/IPFactor.kt)는 클라이언트 IP 주소로 요청을 집계합니다. YAML에서는 `factor: IP`만 지원합니다.
 
-[`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt)가 같은 키를 반환하면 요청들이 한도를 공유합니다. 기본 [인메모리 저장소](src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt)는 서버 인스턴스별로 한도를 관리합니다.
-
-- **[매추리 · WebFlux](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/ApiLimitConfig.kt#L13-L35)** — 쿠키와 브라우저 식별값에 각각 하루 100회 제한
-- **[개인 웹사이트 · MVC](https://github.com/dev-yunseong/personal-website/blob/cbb79021befc7d0a60416a21e0b52940e2d702db/src/main/java/dev/yunseong/website/ai/config/ApiLimitConfig.java#L13-L23)** — 공개 채팅 이용자 모두가 같은 한도 공유
+다른 기준으로 집계하려면 [`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt)를 구현해 `LimitRule` 빈에 지정합니다. 기본 [인메모리 저장소](src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt)는 서버 인스턴스별로 한도를 관리합니다.
 
 ## 분당 2회 제한 예시
 
@@ -87,7 +79,7 @@ api-limit:
       factor: IP
 ```
 
-`application.yml`에서 `/api/**` 전체에 IP당 분당 100회를 허용합니다. YAML의 `factor`는 `IP`만 지원합니다.
+`application.yml`에서 `/api/**` 전체에 IP당 분당 100회를 허용합니다.
 
 ### 프록시 환경 설정
 
