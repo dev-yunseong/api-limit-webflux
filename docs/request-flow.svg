@@ -1,62 +1,32 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="589" viewBox="0 0 1080 589" role="img" aria-labelledby="title desc">
-<title id="title">같은 요청 세 건을 Factor에 따라 묶은 예시</title>
-<desc id="desc">IP는 A와 B, 쿠키는 B와 C가 같습니다. 브라우저 식별값은 A와 C가 같고 공통 키는 세 요청을 모두 묶습니다.</desc>
-<g font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans KR, sans-serif">
-<rect x="1" y="1" width="1078" height="587" rx="20" fill="#FCFDFE"/>
-<text x="38" y="54" text-anchor="start" fill="#162942" font-size="30" font-weight="700">같은 한도를 공유하는 요청</text>
-<text x="1040" y="51" text-anchor="end" fill="#006C63" font-size="17" font-weight="700">API RATE LIMITER</text>
-<rect x="30" y="83" width="1020" height="57" rx="9" fill="#ECF1F6"/>
-<text x="50" y="119" text-anchor="start" fill="#465D73" font-size="19" font-weight="700">집계 기준</text>
-<text x="368" y="119" text-anchor="middle" fill="#465D73" font-size="19" font-weight="700">요청 A</text>
-<text x="490" y="119" text-anchor="middle" fill="#465D73" font-size="19" font-weight="700">요청 B</text>
-<text x="612" y="119" text-anchor="middle" fill="#465D73" font-size="19" font-weight="700">요청 C</text>
-<text x="878" y="119" text-anchor="middle" fill="#465D73" font-size="19" font-weight="700">키별 요청 수</text>
-<text x="51" y="188" text-anchor="start" fill="#162942" font-size="22" font-weight="700">IPFactor</text>
-<text x="51" y="215" text-anchor="start" fill="#465D73" font-size="16" font-weight="500">IP 주소</text>
-<rect x="321" y="169" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="368" y="199" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">IP 1</text>
-<rect x="443" y="169" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="490" y="199" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">IP 1</text>
-<text x="612" y="199" text-anchor="middle" fill="#465D73" font-size="21" font-weight="500">IP 2</text>
-<rect x="719" y="168" width="154" height="47" rx="10" fill="#096A62"/>
-<text x="796" y="199" text-anchor="middle" fill="white" font-size="20" font-weight="700">A·B   2건</text>
-<rect x="883" y="168" width="154" height="47" rx="10" fill="#E9EFF5"/>
-<text x="960" y="199" text-anchor="middle" fill="#465D73" font-size="20" font-weight="700">C   1건</text>
-<path d="M36 240 H1044" stroke="#DCE4EA" stroke-width="1.5"/>
-<text x="51" y="287" text-anchor="start" fill="#162942" font-size="22" font-weight="700">CookieFactor</text>
-<text x="51" y="314" text-anchor="start" fill="#465D73" font-size="16" font-weight="500">쿠키 값</text>
-<text x="368" y="298" text-anchor="middle" fill="#465D73" font-size="21" font-weight="500">쿠키 1</text>
-<rect x="443" y="268" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="490" y="298" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">쿠키 2</text>
-<rect x="565" y="268" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="612" y="298" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">쿠키 2</text>
-<rect x="719" y="267" width="154" height="47" rx="10" fill="#E9EFF5"/>
-<text x="796" y="298" text-anchor="middle" fill="#465D73" font-size="20" font-weight="700">A   1건</text>
-<rect x="883" y="267" width="154" height="47" rx="10" fill="#096A62"/>
-<text x="960" y="298" text-anchor="middle" fill="white" font-size="20" font-weight="700">B·C   2건</text>
-<path d="M36 339 H1044" stroke="#DCE4EA" stroke-width="1.5"/>
-<text x="51" y="386" text-anchor="start" fill="#162942" font-size="22" font-weight="700">FingerPrintFactor</text>
-<text x="51" y="413" text-anchor="start" fill="#465D73" font-size="16" font-weight="500">브라우저 식별값</text>
-<rect x="321" y="367" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="368" y="397" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">ID 1</text>
-<text x="490" y="397" text-anchor="middle" fill="#465D73" font-size="21" font-weight="500">ID 2</text>
-<rect x="565" y="367" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="612" y="397" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">ID 1</text>
-<rect x="719" y="366" width="154" height="47" rx="10" fill="#096A62"/>
-<text x="796" y="397" text-anchor="middle" fill="white" font-size="20" font-weight="700">A·C   2건</text>
-<rect x="883" y="366" width="154" height="47" rx="10" fill="#E9EFF5"/>
-<text x="960" y="397" text-anchor="middle" fill="#465D73" font-size="20" font-weight="700">B   1건</text>
-<path d="M36 438 H1044" stroke="#DCE4EA" stroke-width="1.5"/>
-<text x="51" y="485" text-anchor="start" fill="#162942" font-size="22" font-weight="700">SingleFactor</text>
-<text x="51" y="512" text-anchor="start" fill="#465D73" font-size="16" font-weight="500">서비스 공통 키</text>
-<rect x="321" y="466" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="368" y="496" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">공통</text>
-<rect x="443" y="466" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="490" y="496" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">공통</text>
-<rect x="565" y="466" width="94" height="45" rx="9" fill="#D7F4EB"/>
-<text x="612" y="496" text-anchor="middle" fill="#006C63" font-size="21" font-weight="700">공통</text>
-<rect x="777" y="465" width="202" height="47" rx="10" fill="#096A62"/>
-<text x="878" y="496" text-anchor="middle" fill="white" font-size="20" font-weight="700">A·B·C   3건</text>
-<path d="M36 537 H1044" stroke="#DCE4EA" stroke-width="1.5"/>
-<text x="51" y="571" text-anchor="start" fill="#465D73" font-size="16" font-weight="500">같은 경로로 들어온 세 요청에 각 규칙을 하나씩 적용했습니다. 초록색은 두 건 이상이 같은 키로 묶인 경우입니다.</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="504" viewBox="0 0 960 504" role="img" aria-labelledby="title desc">
+<title id="title">제한 정책 설정과 요청 처리</title><desc id="desc">설정 파일과 직접 등록한 규칙을 필터가 적용합니다. 한도를 넘으면 429를 반환합니다.</desc>
+<defs><marker id="end" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="#CC5726"/></marker></defs>
+<g font-family="Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, sans-serif" text-anchor="middle">
+<rect width="960" height="504" rx="18" fill="#FAFCFB"/>
+<text x="199" y="53" font-size="23" font-weight="700" fill="#172F33">제한 정책 설정 · 확장</text>
+<text x="199" y="88" font-size="17" font-weight="400" fill="#466165">애플리케이션 시작 시 규칙 등록</text>
+<rect x="32" y="133" width="334" height="96" rx="12" fill="white" stroke="#D3E1DF" stroke-width="1.5"/>
+<text x="199" y="173" font-size="22" font-weight="700" fill="#172F33">application.yml</text>
+<text x="199" y="204" font-size="17" font-weight="400" fill="#466165">경로 · 허용 횟수 · 집계 기간</text>
+<rect x="32" y="287" width="334" height="96" rx="12" fill="#FFF4EC" stroke="#E9A789" stroke-width="1.5"/>
+<text x="199" y="326" font-size="21" font-weight="700" fill="#BC4818">직접 구현한 Factor</text>
+<text x="199" y="357" font-size="16" font-weight="400" fill="#466165">집계 키를 정의해 LimitRule 빈으로 등록</text>
+<text x="199" y="454" font-size="18" font-weight="700" fill="#BC4818">필터 수정 없이 집계 기준 확장</text>
+<rect x="526" y="24" width="318" height="62" rx="12" fill="white" stroke="#D3E1DF" stroke-width="1.5"/>
+<text x="685" y="63" font-size="22" font-weight="700" fill="#172F33">HTTP 요청</text>
+<path d="M685 86V126" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
+<rect x="456" y="129" width="458" height="228" rx="12" fill="#EAF2F0" stroke="#D3E1DF" stroke-width="1.5"/>
+<text x="685" y="170" font-size="25" font-weight="700" fill="#172F33">ApiLimitFilter</text>
+<text x="685" y="201" font-size="17" font-weight="400" fill="#466165">요청 경로와 일치하는 규칙 선택</text>
+<rect x="489" y="223" width="392" height="107" rx="12" fill="#FFF4EC" stroke="#E9A789" stroke-width="1.5"/>
+<text x="685" y="264" font-size="23" font-weight="700" fill="#BC4818">LimitRule</text>
+<text x="685" y="299" font-size="17" font-weight="400" fill="#172F33">Factor로 키 추출 후 저장소에서 한도 확인</text>
+<path d="M366 181H411V277H486" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
+<path d="M366 335H411V277" fill="none" stroke="#CC5726" stroke-width="2.4" />
+<path d="M685 357V386H562V415" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
+<path d="M685 386H808V415" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
+<rect x="446" y="418" width="232" height="64" rx="12" fill="#E6F5EE" stroke="#B7D9CB" stroke-width="1.5"/>
+<rect x="692" y="418" width="232" height="64" rx="12" fill="#FFF0EB" stroke="#EBC2B3" stroke-width="1.5"/>
+<text x="562" y="458" font-size="18" font-weight="700" fill="#116048">허용 · WebFilterChain</text>
+<text x="808" y="458" font-size="19" font-weight="700" fill="#BC4818">초과 · HTTP 429</text>
 </g></svg>

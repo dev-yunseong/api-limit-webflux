@@ -16,19 +16,34 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 - **집계 기준 선택** — IP, 쿠키, 브라우저 식별값, 공통 키 등으로 한도를 공유할 요청을 정합니다.
 - **규칙 확장** — 서비스별로 `Factor`를 구현해 필터를 수정하지 않고 집계 기준을 추가합니다.
 
-[집계 기준](#factor) · [필터 동작](#filter) · [동작 예시](#분당-2회-제한-예시) · [설치](#설치) · [설정](#설정) · [프록시 환경](#프록시-환경-설정) · [Spring MVC 버전](https://github.com/dev-yunseong/api-limit-mvc)
+[제한 정책과 요청 처리](#filter) · [집계 기준](#factor) · [동작 예시](#분당-2회-제한-예시) · [설치](#설치) · [설정](#설정) · [프록시 환경](#프록시-환경-설정) · [Spring MVC 버전](https://github.com/dev-yunseong/api-limit-mvc)
 
 ## 🛠 기술 스택
 
 [Gradle 빌드 설정](build.gradle)은 JDK 21과 Spring Boot 4.0.1을 사용합니다. Kotlin 코루틴이 저장소의 `Mono<Boolean>` 결과를 기다린 뒤 허용된 요청을 `WebFilterChain`에 넘깁니다.
 
+<a id="filter"></a>
+
+## ⚙️ 제한 정책 설정과 요청 처리
+
+![설정 파일과 직접 구현한 Factor를 통해 등록한 규칙을 ApiLimitFilter가 검사합니다. 허용한 요청은 다음 필터로 전달하고 한도를 초과하면 HTTP 429를 반환합니다.](docs/request-flow.svg)
+
+Spring Boot가 시작할 때 설정 파일의 규칙과 서비스가 등록한 `LimitRule` 빈을 합쳐 `ApiLimitFilter`에 전달합니다. 요청이 들어오면 필터가 경로에 맞는 규칙별로 키를 구하고 한도를 검사합니다. 적용할 규칙이 없으면 요청을 그대로 전달합니다.
+
+| 구성 요소 | 역할 |
+| --- | --- |
+| [Spring Boot 자동 설정](src/main/kotlin/dev/yunseong/apilimitwebflux/config/ApiLimitAutoConfiguration.kt) | YAML 규칙과 서비스가 등록한 `LimitRule` 빈을 모아 필터에 전달합니다. |
+| [`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt) | 요청에서 집계 키를 추출합니다. 키의 형태는 구현체가 결정합니다. |
+| [인메모리 저장소](src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt) | 키별로 첫 요청 시각부터 정해진 기간 동안 요청 횟수를 누적합니다. |
+| [요청 필터](src/main/kotlin/dev/yunseong/apilimitwebflux/filter/ApiLimitFilter.kt) | 요청 경로에 해당하는 규칙을 모두 검사하고 한도 초과 시 `429 Too Many Requests`를 반환합니다. |
+
+기본 저장소는 인스턴스마다 별도로 유지됩니다. 서버가 여러 대라면 동일한 키의 요청도 어느 서버로 전달되는지에 따라 남은 한도가 달라집니다.
+
 <a id="factor"></a>
 
 ## 🔑 집계 기준에 따른 한도 공유
 
-`Factor`는 요청에서 집계 키를 만듭니다. 같은 저장소에서 키가 같은 요청은 한도를 공유합니다. 아래 예시에서 A와 B는 IP 주소가 같고 B와 C는 쿠키 값이 같습니다. 어떤 규칙을 적용하느냐에 따라 함께 집계되는 요청이 달라집니다.
-
-![IP 기준은 A와 B, 쿠키 기준은 B와 C, 브라우저 식별값 기준은 A와 C, 공통 키는 세 요청 모두가 같은 한도를 공유합니다.](docs/request-flow.svg)
+`Factor`는 요청에서 집계 키를 만듭니다. 같은 저장소에서 키가 같은 요청은 한도를 공유합니다. 예를 들어 같은 공유기를 쓰는 두 이용자는 공인 IP가 같아도 쿠키 값이 다르면 쿠키 기준으로는 각자 한도를 적용받습니다.
 
 ### 기본 제공 기능과 서비스별 구현
 
@@ -43,21 +58,6 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 
 - **[매추리 · WebFlux](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/ApiLimitConfig.kt#L13-L35)** — 쿠키와 브라우저 식별값에 각각 하루 100회 제한을 설정합니다. 요청은 두 규칙을 모두 통과해야 합니다.
 - **[개인 웹사이트 · MVC](https://github.com/dev-yunseong/personal-website/blob/cbb79021befc7d0a60416a21e0b52940e2d702db/src/main/java/dev/yunseong/website/ai/config/ApiLimitConfig.java#L13-L23)** — 공개 채팅 API에 고정 키를 지정해 같은 인스턴스의 모든 이용자가 한도를 공유하도록 설정합니다.
-
-<a id="filter"></a>
-
-## ⚙️ 요청 처리 흐름
-
-Spring Boot가 시작할 때 설정 파일의 규칙과 서비스가 등록한 `LimitRule` 빈을 합쳐 `ApiLimitFilter`에 전달합니다. 요청이 들어오면 필터가 경로에 맞는 규칙별로 키를 구하고 한도를 검사합니다. 적용할 규칙이 없으면 요청을 그대로 전달합니다.
-
-| 구성 요소 | 역할 |
-| --- | --- |
-| [Spring Boot 자동 설정](src/main/kotlin/dev/yunseong/apilimitwebflux/config/ApiLimitAutoConfiguration.kt) | YAML 규칙과 서비스가 등록한 `LimitRule` 빈을 모아 필터에 전달합니다. |
-| [`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt) | 요청에서 집계 키를 추출합니다. 키의 형태는 구현체가 결정합니다. |
-| [인메모리 저장소](src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt) | 키별로 첫 요청 시각부터 정해진 기간 동안 요청 횟수를 누적합니다. |
-| [요청 필터](src/main/kotlin/dev/yunseong/apilimitwebflux/filter/ApiLimitFilter.kt) | 요청 경로에 해당하는 규칙을 모두 검사하고 한도 초과 시 `429 Too Many Requests`를 반환합니다. |
-
-기본 저장소는 인스턴스마다 별도로 유지됩니다. 서버가 여러 대라면 동일한 키의 요청도 어느 서버로 전달되는지에 따라 남은 한도가 달라집니다.
 
 ## 🔧 요청 집계 방식
 
