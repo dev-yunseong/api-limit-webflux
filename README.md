@@ -25,7 +25,7 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 
 기본 구현체인 [`IPFactor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/IPFactor.kt)는 클라이언트 IP 주소로 요청을 집계합니다. YAML에서는 `factor: IP`만 지원합니다.
 
-### 사용자 ID로 요청 제한하기
+### 예시) 사용자 ID로 요청 제한하기
 
 인증 필터가 먼저 로그인 여부를 확인하고 `ServerWebExchange` 속성에 `userId`를 `Long`으로 저장한다고 가정합니다.<br>
 미인증 요청은 인증 필터에서 차단합니다.
