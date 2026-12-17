@@ -8,69 +8,72 @@
 
 ## 📋 프로젝트 개요
 
-API 경로별로 이용자의 요청 횟수를 제한하는 Spring Boot 라이브러리입니다. Kotlin `WebFilter`가 요청을 검사하므로 각 컨트롤러에 제한 로직을 따로 작성할 필요가 없습니다.
+API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니다. 요청이 컨트롤러에 도달하기 전에 필터가 한도를 검사하고 초과한 요청에는 HTTP 429를 반환합니다.
 
 ### 🎯 핵심 특징
 
 - **경로별 한도** — API 경로 패턴마다 허용 횟수와 집계 기간을 지정합니다.
-- **이용자 식별** — IP 주소를 사용하거나 서비스에서 식별 키를 직접 정의합니다.
-- **고정 윈도우** — 첫 요청부터 정해진 기간 동안 집계한 뒤 새로 셉니다.
+- **집계 기준 선택** — IP, 쿠키, 브라우저 식별값, 공통 키 등으로 한도를 공유할 요청을 정합니다.
+- **규칙 확장** — 서비스별로 `Factor`를 구현해 필터를 수정하지 않고 집계 기준을 추가합니다.
 
-[배포 구조](#deployment) · [설계](#요청-제한-규칙과-이용자-식별) · [동작 예시](#분당-2회-제한-예시) · [설치](#설치) · [설정](#설정) · [프록시 환경](#프록시-환경-설정) · [Spring MVC 버전](https://github.com/dev-yunseong/api-limit-mvc)
+[집계 기준](#factor) · [필터 동작](#filter) · [동작 예시](#분당-2회-제한-예시) · [설치](#설치) · [설정](#설정) · [프록시 환경](#프록시-환경-설정) · [Spring MVC 버전](https://github.com/dev-yunseong/api-limit-mvc)
 
 ## 🛠 기술 스택
 
 [Gradle 빌드 설정](build.gradle)은 JDK 21과 Spring Boot 4.0.1을 사용합니다. Kotlin 코루틴이 저장소의 `Mono<Boolean>` 결과를 기다린 뒤 허용된 요청을 `WebFilterChain`에 넘깁니다.
 
-## 🏗 시스템 아키텍처
+<a id="factor"></a>
 
-```mermaid
-flowchart LR
-    A[요청] --> B{경로에 규칙이 있는가?}
-    B -->|없음| F[다음 필터]
-    B -->|있음| C[Factor로 키 생성]
-    C --> D{모든 규칙을 통과했는가?}
-    D -->|예| F
-    D -->|아니요| E[HTTP 429]
-```
+## 🔑 집계 기준에 따른 한도 공유
 
-<a id="deployment"></a>
+`Factor`는 요청에서 집계 키를 만듭니다. 같은 저장소에서 키가 같은 요청은 한도를 공유합니다. 아래 예시에서 A와 B는 IP 주소가 같고 B와 C는 쿠키 값이 같습니다. 어떤 규칙을 적용하느냐에 따라 함께 집계되는 요청이 달라집니다.
 
-## 📦 배포 아키텍처
+![IP 기준은 A와 B, 쿠키 기준은 B와 C, 브라우저 식별값 기준은 A와 C, 공통 키는 세 요청 모두가 같은 한도를 공유합니다.](docs/request-flow.svg)
 
-이 라이브러리는 Maven 패키지로 배포합니다. 사용하는 서비스가 Gradle 의존성으로 추가하면 해당 애플리케이션 안에서 WebFilter가 요청을 검사합니다.
+### 기본 제공 기능과 서비스별 구현
 
-```mermaid
-flowchart TB
-    A["main 푸시"] --> B["GitHub Actions · JDK 21"]
-    B -->|Gradle publish| C["GitHub Packages · api-limit-webflux"]
-    C -->|의존성 다운로드| D["서비스 빌드"]
-    D --> E["Spring Boot 애플리케이션"]
-    E --> F["WebFilter"]
-```
+| 구현체 | 집계 키 | 제공 방식 |
+| --- | --- | --- |
+| `IPFactor` | 클라이언트 IP 주소 | MVC와 WebFlux 기본 제공 |
+| `CookieFactor` | `api_limit` 쿠키 값 | [MVC 기본 제공](https://github.com/dev-yunseong/api-limit-mvc/blob/ef4a1cd4d09d3ce7871f90d6ef786581d1af60c8/src/main/java/dev/yunseong/apilimitmvc/domain/CookieFactor.java) · [매추리에서 WebFlux용으로 구현](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/CookieFactor.kt#L9-L32) |
+| `FingerPrintFactor` | `fingerPrintId` 헤더 값 | [매추리에서 구현](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/factor/FingerPrintFactor.kt#L6-L13) |
+| `SingleFactor` | 모든 요청에 같은 값 | [개인 웹사이트에서 구현](https://github.com/dev-yunseong/personal-website/blob/cbb79021befc7d0a60416a21e0b52940e2d702db/src/main/java/dev/yunseong/website/ai/config/SingleFactor.java#L8-L14) |
 
-[배포 워크플로](.github/workflows/publish.yml)는 `main`에 푸시하면 `./gradlew publish`를 실행합니다. [게시 설정](gradle/publish.gradle)에서 패키지 이름과 Maven 저장소 주소를 확인할 수 있습니다.
+서비스에 필요한 기준은 `Factor`를 구현한 뒤 `LimitRule` 빈으로 등록합니다.
 
-**운영 시 주의 사항** — 서비스를 여러 인스턴스로 실행하면 각 인스턴스의 메모리에 요청 카운터이 따로 생깁니다. 한 이용자의 요청이 여러 인스턴스로 분산되면 서비스 전체의 허용 횟수는 인스턴스 한 곳의 설정값을 넘을 수 있습니다.
+- **[매추리 · WebFlux](https://github.com/Apptive-Game-Team/MaechuriMainServer/blob/11826c146c47b4feecbf9a71cb61480a4b0c7992/src/main/kotlin/com/maechuri/mainserver/global/config/ApiLimitConfig.kt#L13-L35)** — 쿠키와 브라우저 식별값에 각각 하루 100회 제한을 설정합니다. 요청은 두 규칙을 모두 통과해야 합니다.
+- **[개인 웹사이트 · MVC](https://github.com/dev-yunseong/personal-website/blob/cbb79021befc7d0a60416a21e0b52940e2d702db/src/main/java/dev/yunseong/website/ai/config/ApiLimitConfig.java#L13-L23)** — 공개 채팅 API에 고정 키를 지정해 같은 인스턴스의 모든 이용자가 한도를 공유하도록 설정합니다.
 
-## 📁 프로젝트 구조
+<a id="filter"></a>
 
-### 요청 제한 규칙과 이용자 식별
+## ⚙️ 요청 처리 흐름
 
-서비스마다 이용자를 구분하는 방법이 다릅니다. **식별 키를 만드는 코드와 한도를 검사하는 필터를 분리**해 서비스가 식별 방식을 바꿔도 같은 필터를 쓸 수 있습니다.
+Spring Boot가 시작할 때 설정 파일의 규칙과 서비스가 등록한 `LimitRule` 빈을 합쳐 `ApiLimitFilter`에 전달합니다. 요청이 들어오면 필터가 경로에 맞는 규칙별로 키를 구하고 한도를 검사합니다. 적용할 규칙이 없으면 요청을 그대로 전달합니다.
 
 | 구성 요소 | 역할 |
 | --- | --- |
 | [Spring Boot 자동 설정](src/main/kotlin/dev/yunseong/apilimitwebflux/config/ApiLimitAutoConfiguration.kt) | YAML 규칙과 서비스가 등록한 `LimitRule` 빈을 모아 필터에 전달합니다. |
-| [`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt) | IP 주소로 이용자를 구분합니다. 서비스 고유의 키가 필요하면 이 인터페이스를 구현합니다. |
-| [인메모리 저장소](src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt) | 키별로 첫 요청 시각부터 정해진 기간 동안 요청 횟수를 셉니다. |
+| [`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt) | 요청에서 집계 키를 추출합니다. 키의 형태는 구현체가 결정합니다. |
+| [인메모리 저장소](src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt) | 키별로 첫 요청 시각부터 정해진 기간 동안 요청 횟수를 누적합니다. |
 | [요청 필터](src/main/kotlin/dev/yunseong/apilimitwebflux/filter/ApiLimitFilter.kt) | 요청 경로에 해당하는 규칙을 모두 검사하고 한도 초과 시 `429 Too Many Requests`를 반환합니다. |
 
-기본 저장소는 **서버 인스턴스별로** 집계합니다. 같은 인스턴스에서 여러 규칙이 동일한 키를 반환하면 요청 횟수를 공유합니다.
+기본 저장소는 인스턴스마다 별도로 유지됩니다. 서버가 여러 대라면 동일한 키의 요청도 어느 서버로 전달되는지에 따라 남은 한도가 달라집니다.
 
 ## 🔧 요청 집계 방식
 
-### 첫 요청부터 집계 기간을 고정하는 이유
+### 분당 2회 제한 예시
+
+같은 키로 0초, 50초, 55초, 61초, 62초에 요청을 보냅니다. **다섯 번째 요청**에서 두 방식의 차이가 드러납니다.
+
+| 요청 시각 | 0초 | 50초 | 55초 | 61초 | 62초 |
+| --- | --- | --- | --- | --- | --- |
+| MVC · 슬라이딩 윈도우 | 허용 | 허용 | 429 | 허용 | **429** |
+| WebFlux · 고정 윈도우 | 허용 | 허용 | 429 | 허용 | **허용** |
+
+- **MVC** — 62초 시점에 50초와 61초의 허용 기록이 남아 있어 한도를 초과합니다.
+- **WebFlux** — 61초에 새 집계 기간이 시작돼 62초의 요청은 두 번째로 허용됩니다.
+
+### 기본 저장소 구현
 
 각 요청의 시각을 저장하는 대신 키마다 만료 시각과 카운터를 둡니다. 만료 후 첫 요청이 새 카운터를 만듭니다. 만료 전에는 차단될 요청도 먼저 횟수에 포함합니다.
 
@@ -93,16 +96,6 @@ val isAllowed = apiCount.count.get() <= limit
 
 **경계 조건** — 집계 기간이 바뀌면 직전 요청이 얼마나 최근이었는지와 관계없이 한도가 초기화됩니다. 따라서 기간이 바뀌기 직전과 직후에 요청이 몰릴 수 있습니다.
 
-### 분당 2회 제한 예시
-
-한 이용자가 같은 API에 다섯 번 요청했다고 가정합니다. WebFlux는 첫 요청부터 1분이 지나면 다음 요청부터 다시 셉니다.
-
-| 경과 시간 | 0초 | 50초 | 55초 | 61초 | 62초 |
-| --- | --- | --- | --- | --- | --- |
-| 필터 판단 | 허용 | 허용 | **429** | 허용 | 허용 |
-
-61초에 새 집계 기간이 시작됩니다. 50초에 보낸 요청은 이전 기간에 속하므로 **62초의 요청도 허용합니다.**
-
 ## ✅ 테스트 전략
 
 [필터 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/filter/ApiLimitFilterTest.kt)에서는 한도를 넘긴 요청이 다음 필터로 전달되지 않는지, 규칙에 없는 경로는 집계에서 빠지는지 확인합니다. 같은 프록시를 거친 두 이용자의 요청도 보내 헤더 설정에 따라 한도가 분리되는지 비교합니다.
@@ -111,7 +104,7 @@ val isAllowed = apiCount.count.get() <= limit
 
 ### 설치
 
-`build.gradle`에 의존성을 추가합니다.
+[GitHub Packages](https://github.com/dev-yunseong/api-limit-webflux/packages)에 게시된 라이브러리입니다. [Maven 저장소](gradle/publish.gradle)를 설정한 뒤 `build.gradle`에 의존성을 추가합니다.
 
 ```groovy
 dependencies {
@@ -127,7 +120,7 @@ dependencies {
   - `path`는 규칙을 적용할 요청 경로 패턴입니다.
   - `limit`은 집계 기간에 허용할 최대 요청 횟수입니다.
   - `duration`은 요청을 집계할 기간입니다. `1s`, `1m`, `1h`처럼 지정합니다.
-  - `factor`는 이용자를 구분하는 방식입니다. YAML에서는 `IP`만 지원합니다.
+  - `factor`는 요청을 집계할 키를 정합니다. YAML에서는 `IP`만 지원합니다.
 - `api-limit.client-ip-header`는 `factor: IP`로 집계할 때 이용자 주소를 읽을 헤더 이름입니다. 기본값은 비어 있습니다. [프록시 환경 설정](#프록시-환경-설정)을 참고하세요.
 
 #### IP 주소별 분당 100회 제한
