@@ -12,7 +12,7 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 
 <a id="filter"></a>
 
-## ⚙️ 제한 정책과 요청 처리
+## 제한 정책과 요청 처리
 
 ![필터가 경로별 규칙을 선택하고 Factor로 키를 추출한 뒤 교체 가능한 RateLimitStorage에서 한도를 검사하는 과정](docs/request-flow.svg)
 
@@ -20,11 +20,26 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 
 <a id="factor"></a>
 
-## 🔑 집계 기준
+## 집계 기준
 
 기본 구현체인 [`IPFactor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/IPFactor.kt)는 클라이언트 IP 주소로 요청을 집계합니다. YAML에서는 `factor: IP`만 지원합니다.
 
-다른 기준으로 집계하려면 [`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt)를 구현해 `LimitRule` 빈에 지정합니다.
+### 사용자 ID로 요청 제한하기
+
+인증 필터가 먼저 로그인 여부를 확인하고 `ServerWebExchange` 속성에 `userId`를 `Long`으로 저장한다고 가정합니다. 미인증 요청은 인증 필터에서 차단합니다.
+
+```kotlin
+@Bean
+fun reportLimit(): LimitRule<Any> {
+    val userId = object : Factor<Long> {
+        override fun getKey(exchange: ServerWebExchange): Long =
+            exchange.getRequiredAttribute("userId")
+    }
+    return LimitRule("/reports/**", 2, Duration.ofMinutes(1), userId)
+}
+```
+
+[`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt)가 사용자 ID를 집계 키로 반환합니다. 같은 IP를 사용해도 계정마다 `/reports/**`에 분당 2회씩 요청할 수 있습니다.
 
 ### 저장소 교체
 
@@ -36,32 +51,11 @@ API 경로별로 요청 횟수를 제한하는 Spring Boot 라이브러리입니
 | --- | --- | --- | --- | --- | --- |
 | 처리 결과 | 허용 | 허용 | 429 | 허용 | **429** |
 
-**슬라이딩 윈도우** 방식으로 최근 1분 동안 허용한 요청만 집계합니다. 62초에는 50초와 61초의 기록이 남아 있어 HTTP 429를 반환합니다.
-
-### 기본 저장소 구현
-
-```kotlin
-var allowed = false
-storage.compute(window) { k, existing ->
-    val timestamps = existing ?: ArrayDeque<Long>()
-    val now = nowMillis()
-    while (timestamps.isNotEmpty() && now - timestamps.first() > k.durationMillis) {
-        timestamps.removeFirst()
-    }
-    if (timestamps.size < limit) {
-        timestamps.addLast(now)
-        allowed = true
-    }
-    timestamps
-}
-return Mono.just(allowed)
-```
-
-같은 키와 집계 기간에 대해 만료 기록 제거와 한도 검사를 한 번에 처리합니다. 정확히 60초 전의 요청은 집계에 포함합니다.
+같은 사용자의 요청을 **슬라이딩 윈도우** 방식으로 집계합니다. 62초에는 직전 1분 동안 이미 두 번(50초, 61초) 허용했으므로 HTTP 429를 반환합니다.
 
 [저장소 구현](https://github.com/dev-yunseong/api-limit-webflux/blob/0ab7160bea520f5445cdb2d63f40c5b6c761c41e/src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt#L25-L38) · [집계 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorageTest.kt) · [저장소 교체 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/config/ApiLimitAutoConfigurationTest.kt) · [필터 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/filter/ApiLimitFilterTest.kt)
 
-## 🚀 시작하기
+## 시작하기
 
 ### 설치
 
