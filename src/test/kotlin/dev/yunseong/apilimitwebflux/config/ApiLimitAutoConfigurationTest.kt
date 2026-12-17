@@ -4,17 +4,47 @@ import dev.yunseong.apilimitwebflux.domain.ClientIpResolver
 import dev.yunseong.apilimitwebflux.domain.HeaderClientIpResolver
 import dev.yunseong.apilimitwebflux.domain.RemoteAddressClientIpResolver
 import dev.yunseong.apilimitwebflux.filter.ApiLimitFilter
+import dev.yunseong.apilimitwebflux.storage.InMemoryRateLimitStorage
+import dev.yunseong.apilimitwebflux.storage.RateLimitStorage
 import org.assertj.core.api.Assertions.assertThat
 import org.junit.jupiter.api.Test
 import org.springframework.boot.autoconfigure.AutoConfigurations
 import org.springframework.boot.test.context.runner.ApplicationContextRunner
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
+import reactor.core.publisher.Mono
+import java.time.Duration
 
 class ApiLimitAutoConfigurationTest {
 
     private val runner = ApplicationContextRunner()
         .withConfiguration(AutoConfigurations.of(ApiLimitAutoConfiguration::class.java))
+
+    @Test
+    fun `uses in-memory storage by default`() {
+        runner.run { context ->
+            assertThat(context.getBean(RateLimitStorage::class.java))
+                .isInstanceOf(InMemoryRateLimitStorage::class.java)
+        }
+    }
+
+    @Test
+    fun `custom storage replaces the default in the filter`() {
+        runner.withUserConfiguration(CustomStorageConfig::class.java).run { context ->
+            assertThat(context).hasSingleBean(RateLimitStorage::class.java)
+                .doesNotHaveBean(InMemoryRateLimitStorage::class.java)
+            val filter = context.getBean(ApiLimitFilter::class.java)
+            assertThat(filter.rateLimitStorage).isSameAs(context.getBean("customStorage"))
+        }
+    }
+
+    @Configuration(proxyBeanMethods = false)
+    class CustomStorageConfig {
+        @Bean
+        fun customStorage(): RateLimitStorage<Any> = object : RateLimitStorage<Any> {
+            override fun isAllowed(key: Any, limit: Int, duration: Duration) = Mono.just(false)
+        }
+    }
 
     @Test
     fun `defaults to the socket address so existing setups are unchanged`() {
