@@ -41,8 +41,7 @@ fun reportLimit(): LimitRule<Any> {
 }
 ```
 
-- **[`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt)** — `userId`를 집계 키로 반환
-- **적용 결과** — 같은 IP에서도 계정별로 `/reports/**` 요청을 분당 2회까지 허용
+- **[`Factor`](src/main/kotlin/dev/yunseong/apilimitwebflux/domain/Factor.kt)** — 같은 IP에서도 `userId`별로 `/reports/**` 한도 적용
 
 ### 저장소 교체
 
@@ -55,8 +54,7 @@ fun reportLimit(): LimitRule<Any> {
 | --- | --- | --- | --- | --- | --- |
 | 처리 결과 | 허용 | 허용 | 429 | 허용 | **429** |
 
-- **슬라이딩 윈도우** — 요청 시각부터 직전 1분 동안 허용한 요청만 집계
-- **62초 요청** — 50초와 61초 요청이 모두 집계 기간에 포함돼 HTTP 429 반환
+- **슬라이딩 윈도우** — 직전 1분간 허용된 요청만 집계. 62초에는 50초와 61초 요청이 남아 한도 도달
 - **동시 요청** — 기본 저장소는 집계 키와 기간을 묶고 `compute` 안에서 만료 기록 삭제, 한도 확인, 허용 시각 기록을 한 번에 처리
 
 [저장소 구현](https://github.com/dev-yunseong/api-limit-webflux/blob/0ab7160bea520f5445cdb2d63f40c5b6c761c41e/src/main/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorage.kt#L25-L38) · [집계 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/storage/InMemoryRateLimitStorageTest.kt) · [저장소 교체 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/config/ApiLimitAutoConfigurationTest.kt) · [필터 테스트](src/test/kotlin/dev/yunseong/apilimitwebflux/filter/ApiLimitFilterTest.kt)
@@ -65,7 +63,6 @@ fun reportLimit(): LimitRule<Any> {
 
 ### 설치
 
-- **예제 버전** — `0.2.0`
 - **의존성 설정** — [GitHub Packages](https://github.com/dev-yunseong/api-limit-webflux/packages)의 [Maven 저장소](gradle/publish.gradle) 설정 후 [build.gradle](build.gradle)에 추가
 
 ```groovy
@@ -76,6 +73,8 @@ dependencies {
 
 ### 설정
 
+`application.yml`
+
 ```yaml
 api-limit:
   rules:
@@ -84,8 +83,6 @@ api-limit:
       duration: 1m
       factor: IP
 ```
-
-- **`application.yml` 예시** — `/api/**` 전체에 IP당 분당 100회 허용
 
 ### 프록시 환경 설정
 
