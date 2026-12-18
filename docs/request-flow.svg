@@ -33,8 +33,8 @@
 <text x="685" y="391" font-size="20" font-weight="700" fill="#172F33">RateLimitStorage</text>
 <text x="685" y="417" font-size="16" font-weight="400" fill="#466165">키별 한도 검사 및 허용 시각 기록</text>
 <path d="M373 396H486" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
-<path d="M685 446V467H562V485" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
-<path d="M685 467H808V485" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
+<path d="M562 446V485" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
+<path d="M808 446V485" fill="none" stroke="#CC5726" stroke-width="2.4" marker-end="url(#end)"/>
 <rect x="446" y="488" width="232" height="54" rx="12" fill="#E6F5EE" stroke="#B7D9CB" stroke-width="1.5"/>
 <rect x="692" y="488" width="232" height="54" rx="12" fill="#FFF0EB" stroke="#EBC2B3" stroke-width="1.5"/>
 <text x="562" y="522" font-size="18" font-weight="700" fill="#116048">허용 · WebFilterChain</text>
