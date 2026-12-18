@@ -1,10 +1,17 @@
 # Spring WebFlux용 API Rate Limiter
 
 ![Kotlin](https://img.shields.io/badge/Kotlin-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
+![JDK 21](https://img.shields.io/badge/JDK%2021-B15800?style=flat-square)
 ![Spring Boot 4.0.1](https://img.shields.io/badge/Spring%20Boot%204.0.1-528321?style=flat-square&logo=springboot&logoColor=white)
 ![Spring WebFlux](https://img.shields.io/badge/Spring%20WebFlux-327446?style=flat-square&logo=spring&logoColor=white)
+![Reactor](https://img.shields.io/badge/Reactor-167871?style=flat-square)
+![Coroutines](https://img.shields.io/badge/Coroutines-6640BB?style=flat-square&logo=kotlin&logoColor=white)
+
+![JUnit](https://img.shields.io/badge/JUnit-24784A?style=flat-square&logo=junit5&logoColor=white)
+![AssertJ](https://img.shields.io/badge/AssertJ-1C577A?style=flat-square)
 ![Gradle](https://img.shields.io/badge/Gradle-02303A?style=flat-square&logo=gradle&logoColor=white)
 ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+![GitHub Packages](https://img.shields.io/badge/GitHub%20Packages-24292F?style=flat-square&logo=github&logoColor=white)
 
 Spring WebFlux에서 API 경로별 요청 횟수를 제한하는 라이브러리
 
